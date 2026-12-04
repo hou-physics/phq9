@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHQ-9 健康问卷</title>
+<style>
+  :root {
+    --bg: #f6f6f3;
+    --card: #ffffff;
+    --ink: #1c1d22;
+    --muted: #63656e;
+    --line: #dcdcd6;
+    --brand: #14156b;
+    --brand-ink: #ffffff;
+    --pick: #14156b;
+    --pick-bg: #e8e9f7;
+    --warn-bg: #fff4e5;
+    --warn-line: #e0a346;
+    --err: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141519;
+      --card: #1c1d23;
+      --ink: #ececf0;
+      --muted: #9a9ca6;
+      --line: #33343c;
+      --brand: #2b2d8f;
+      --pick: #aab0ff;
+      --pick-bg: #262a55;
+      --warn-bg: #3a2c14;
+      --warn-line: #c08a2e;
+      --err: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 0 16px 48px; }
+  header.title {
+    background: var(--brand); color: var(--brand-ink);
+    text-align: center; padding: 18px 16px; margin: 0 -16px;
+  }
+  header.title h1 { margin: 0; font-size: 22px; letter-spacing: .15em; }
+  header.title p { margin: 2px 0 0; font-weight: 600; letter-spacing: .2em; }
+
+  .scorebar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; justify-content: space-between; align-items: baseline;
+    background: var(--card); border-bottom: 1px solid var(--line);
+    margin: 0 -16px; padding: 10px 16px;
+  }
+  .scorebar .score { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .scorebar .meta { color: var(--muted); font-size: 14px; }
+
+  .intro { margin: 20px 0 8px; }
+  .intro strong { font-size: 17px; }
+  .intro .hint { color: var(--muted); font-size: 14px; }
+
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .item {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 14px 12px; margin: 10px 0;
+  }
+  .item legend { float: left; width: 100%; padding: 0; margin-bottom: 10px; font-size: 16px; }
+  .item legend + * { clear: both; }
+  .item legend b { margin-right: 4px; }
+  .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .opts label {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 4px; min-height: 58px;
+    cursor: pointer; text-align: center; font-size: 13px; color: var(--muted); user-select: none;
+  }
+  .opts label .n { font-size: 18px; font-weight: 700; color: var(--ink); }
+  .opts input { position: absolute; opacity: 0; pointer-events: none; }
+  .opts input:checked + label { border-color: var(--pick); background: var(--pick-bg); color: var(--pick); }
+  .opts input:checked + label .n { color: var(--pick); }
+  .opts input:focus-visible + label { outline: 2px solid var(--pick); outline-offset: 2px; }
+  .opts.diff { grid-template-columns: repeat(4, 1fr); }
+  .opts.diff label { font-size: 14px; color: var(--ink); }
+
+  .note { color: var(--muted); font-size: 14px; margin: 18px 0 12px; }
+  button {
+    font: inherit; font-weight: 600; border: 0; border-radius: 8px;
+    padding: 12px 20px; background: var(--brand); color: var(--brand-ink); cursor: pointer; width: 100%;
+  }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .left { color: var(--muted); font-size: 14px; text-align: center; margin-top: 8px; }
+
+  .result {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px; margin-top: 20px;
+  }
+  .result h2 { margin: 0 0 4px; font-size: 18px; }
+  .result .big { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .result .band { font-size: 18px; margin-left: 8px; }
+  .result p { margin: 8px 0; }
+  .status { font-size: 14px; color: var(--muted); }
+  .status.err { color: var(--err); }
+  .status button { width: auto; padding: 6px 14px; margin-left: 8px; font-size: 14px; }
+  .crisis {
+    background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px;
+    padding: 12px 14px; margin-top: 14px;
+  }
+  .crisis ul { margin: 6px 0 0; padding-left: 20px; }
+  .crisis a { color: inherit; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 480px) {
+    .opts label { font-size: 12px; min-height: 54px; }
+    .opts.diff { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="title">
+    <h1>病人健康状况问卷 — 9</h1>
+    <p>(PHQ-9)</p>
+  </header>
+
+  <div class="scorebar" aria-live="polite">
+    <span>当前总分 <span class="score" id="score">0</span> / 27</span>
+    <span class="meta" id="progress">已答 0 / 9</span>
+  </div>
+
+  <div class="intro">
+    <strong>在过去两周，您经常受到以下问题的困扰吗？</strong>
+    <div class="hint">每题选一项。</div>
+  </div>
+
+  <form id="form" novalidate>
+    <div id="items"></div>
+
+    <fieldset class="item" id="diff">
+      <legend>如果你选出以上任何问题，这些问题对你的工作、处理家中事务或与人相处时来说造成多大困难？（选填）</legend>
+      <div class="opts diff" id="diffOpts"></div>
+    </fieldset>
+
+    <p class="note">提交后，你的作答（9 题得分、总分、困难程度）会匿名保存，供问卷发布者查看。不记录姓名、联系方式或设备信息。</p>
+    <button type="submit" id="submitBtn" disabled>确认提交</button>
+    <div class="left" id="left">还有 9 题未答</div>
+  </form>
+
+  <section class="result" id="result" hidden aria-live="polite">
+    <h2>结果</h2>
+    <div><span class="big" id="rScore"></span> / 27<span class="band" id="rBand"></span></div>
+    <p>分段：0–4 无或极轻，5–9 轻度，10–14 中度，15–19 中重度，20–27 重度。</p>
+    <p>这是筛查量表，结果不是诊断。分数在 10 分及以上，或这些问题已经影响到工作、生活，建议找精神科或心理科医生做评估。</p>
+    <div class="crisis" id="crisis" hidden>
+      <strong>你在第 9 题选择了"想到自己最好去死或者自残"。</strong>
+      <p>请尽快和专业人员谈一谈。以下电话可以随时拨打：</p>
+      <ul>
+        <li>全国心理援助热线：<a href="tel:12356">12356</a></li>
+        <li>北京心理危机研究与干预中心：<a href="tel:01082951332">010-82951332</a></li>
+        <li>希望 24 热线：<a href="tel:4001619995">400-161-9995</a></li>
+        <li>有紧急危险时：<a href="tel:120">120</a> 或 <a href="tel:110">110</a></li>
+      </ul>
+    </div>
+    <p class="status" id="status"></p>
+  </section>
+
+  <footer>PHQ-9 由 Robert L. Spitzer、Janet B.W. Williams、Kurt Kroenke 等编制，可免费使用。</footer>
+</main>
+
+<script type="module">
+import { ITEMS, OPTIONS, DIFFICULTY, total, severity, isComplete, needsCrisisInfo, buildPayload, submit } from './phq9.js';
+
+const answers = Array(9).fill(null);
+let difficulty = null;
+let payload = null;
+
+const $ = (id) => document.getElementById(id);
+
+function radio(name, value, id, labelNodes) {
+  const input = document.createElement('input');
+  input.type = 'radio'; input.name = name; input.value = value; input.id = id;
+  const label = document.createElement('label');
+  label.htmlFor = id;
+  labelNodes.forEach((n) => label.append(n));
+  return [input, label];
+}
+function span(cls, text) { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; }
+
+ITEMS.forEach((text, i) => {
+  const fs = document.createElement('fieldset');
+  fs.className = 'item';
+  const lg = document.createElement('legend');
+  const b = document.createElement('b'); b.textContent = `${i + 1}.`;
+  lg.append(b, text);
+  const opts = document.createElement('div'); opts.className = 'opts';
+  OPTIONS.forEach((o, v) => opts.append(...radio(`q${i}`, v, `q${i}_${v}`, [span('n', String(v)), span('', o)])));
+  fs.append(lg, opts);
+  $('items').append(fs);
+});
+DIFFICULTY.forEach((d, k) => $('diffOpts').append(...radio('diff', d, `d${k}`, [span('', d)])));
+
+function render() {
+  const n = answers.filter((v) => v !== null).length;
+  $('score').textContent = total(answers);
+  $('progress').textContent = `已答 ${n} / 9`;
+  $('left').textContent = n === 9 ? '' : `还有 ${9 - n} 题未答`;
+  $('submitBtn').disabled = !isComplete(answers) || payload !== null;
+}
+
+$('form').addEventListener('change', (e) => {
+  if (payload) return;
+  const t = e.target;
+  if (t.name === 'diff') difficulty = t.value;
+  else if (/^q\d$/.test(t.name)) answers[Number(t.name.slice(1))] = Number(t.value);
+  render();
+});
+
+async function send() {
+  const st = $('status');
+  st.className = 'status';
+  st.textContent = '正在提交…';
+  try {
+    await submit(payload);
+    st.textContent = '已提交。';
+  } catch (err) {
+    st.className = 'status err';
+    st.textContent = '提交失败，请检查网络。';
+    const retry = document.createElement('button');
+    retry.type = 'button'; retry.textContent = '重试提交';
+    retry.addEventListener('click', send);
+    st.append(retry);
+  }
+}
+
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!isComplete(answers) || payload) return;
+  payload = buildPayload(answers, difficulty);
+  document.querySelectorAll('#form input').forEach((el) => { el.disabled = true; });
+  render();
+  const s = payload.total;
+  $('rScore').textContent = s;
+  $('rBand').textContent = severity(s).label;
+  $('crisis').hidden = !needsCrisisInfo(answers);
+  $('result').hidden = false;
+  $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  send();
+});
+
+render();
+</script>
+</body>
+</html>
